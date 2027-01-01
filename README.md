@@ -87,7 +87,21 @@ CREATE TABLE IF NOT EXISTS students (
 
 ---
 
-## 6. Automated Backups & Point-in-Time Recovery (PITR)
+## 6. VPC & Private Networking
+
+- **Custom VPC (`student-portal-vpc`, `10.0.0.0/16`):** Isolates the backend across two private subnets (`10.0.1.0/24` in `us-east-1a` and `10.0.2.0/24` in `us-east-1b`, required by RDS DB subnet groups even though RDS runs Single-AZ).
+- **No Internet Gateway or NAT Gateway:** Lambda only communicates with RDS (already inside the VPC) and Secrets Manager (via PrivateLink), so no public internet route or NAT Gateway is needed.
+- **How Services Connect:**
+  - **Lambda → RDS (`TCP 3306`):** Connects directly to the private RDS endpoint inside the VPC—no VPC endpoint needed.
+  - **Lambda → Secrets Manager (`HTTPS 443`):** Uses an **Interface VPC Endpoint** (`student-portal-secretsmanager-endpoint`, `com.amazonaws.us-east-1.secretsmanager`) with **Private DNS** enabled so `boto3` resolves to private ENIs over AWS PrivateLink.
+- **Security Group Boundaries:**
+  - `student-portal-lambda-sg`: No inbound rules; outbound allowed to RDS and VPCE.
+  - `student-portal-rds-sg`: Allows `TCP 3306` **only** from `student-portal-lambda-sg`.
+  - `student-portal-vpce-sg`: Allows `HTTPS 443` **only** from `student-portal-lambda-sg`.
+
+---
+
+## 7. Automated Backups & Point-in-Time Recovery (PITR)
 
 - **Automated Backups:** Enabled on `student-portal-mysql` with a **7-day retention period**.
 - **PITR Validation:** Restored a separate test instance (`student-portal-pitr-test`) to the latest restorable time, pointed Lambda's `DB_HOST` to it temporarily, and verified that `GET /students` returned the recovered records.
