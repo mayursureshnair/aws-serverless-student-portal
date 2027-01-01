@@ -21,9 +21,13 @@ Browser ──► CloudFront (OAC) ──► Private S3 Bucket (Frontend)
 
 Users can register new students (name, email, course), view the live student directory, fetch a student by ID, and delete records with confirmation modals and toast feedback.
 
-| Student Registration | Student Directory |
-| :---: | :---: |
-| ![Student Registration](images/Screenshot%202027-01-01%20125801.png) | ![Student Directory](images/Screenshot%202027-01-01%20125913.png) |
+**Student Registration**
+
+![Student Registration](images/Screenshot%202027-01-01%20125801.png)
+
+**Student Directory**
+
+![Student Directory](images/Screenshot%202027-01-01%20125913.png)
 
 ---
 
@@ -32,9 +36,13 @@ Users can register new students (name, email, course), view the live student dir
 - **Amazon S3 (`student-portal-frontend-mayur2026`):** Stores the static HTML, CSS, JavaScript, and SVG assets with **Block Public Access** enabled.
 - **Amazon CloudFront (`student-portal-cdn`):** Serves the frontend globally over HTTPS using **Origin Access Control (OAC)** so the S3 bucket stays completely private.
 
-| S3 Origin Bucket | CloudFront Distribution |
-| :---: | :---: |
-| ![S3 Origin Bucket](images/Screenshot%202027-01-01%20125345.png) | ![CloudFront Distribution](images/Screenshot%202027-01-01%20125540.png) |
+**S3 Origin Bucket**
+
+![S3 Origin Bucket](images/Screenshot%202027-01-01%20125345.png)
+
+**CloudFront Distribution**
+
+![CloudFront Distribution](images/Screenshot%202027-01-01%20125540.png)
 
 ---
 
@@ -50,9 +58,13 @@ Users can register new students (name, email, course), view the live student dir
 | `GET` | `/students/{id}` | Retrieve a single student by ID |
 | `DELETE` | `/students/{id}` | Delete a student record by ID |
 
-| Lambda Function Overview | API Gateway Triggers |
-| :---: | :---: |
-| ![Lambda Function Overview](images/Screenshot%202027-01-01%20125202.png) | ![API Gateway Triggers](images/Screenshot%202027-01-01%20125256.png) |
+**Lambda Function Overview**
+
+![Lambda Function Overview](images/Screenshot%202027-01-01%20125202.png)
+
+**API Gateway Triggers**
+
+![API Gateway Triggers](images/Screenshot%202027-01-01%20125256.png)
 
 ---
 
@@ -81,9 +93,13 @@ CREATE TABLE IF NOT EXISTS students (
 - **AWS PrivateLink (Interface VPC Endpoint):** Since Lambda runs in private subnets without a NAT Gateway, an interface VPC endpoint (`com.amazonaws.us-east-1.secretsmanager`) with Private DNS enabled lets Lambda fetch secrets over private AWS networking.
 - **AWS IAM:** Lambda's execution role is scoped with `secretsmanager:GetSecretValue` restricted to the specific RDS secret ARN, alongside VPC and CloudWatch Logs permissions.
 
-| Secrets Manager Secret | Automatic Rotation Configuration |
-| :---: | :---: |
-| ![Secrets Manager Secret](images/Screenshot%202027-01-01%20125010.png) | ![Secrets Manager Rotation](images/Screenshot%202027-01-01%20125035.png) |
+**Secrets Manager Secret**
+
+![Secrets Manager Secret](images/Screenshot%202027-01-01%20125010.png)
+
+**Automatic Rotation Configuration**
+
+![Secrets Manager Rotation](images/Screenshot%202027-01-01%20125035.png)
 
 ---
 
@@ -106,6 +122,10 @@ CREATE TABLE IF NOT EXISTS students (
 - **Automated Backups:** Enabled on `student-portal-mysql` with a **7-day retention period**.
 - **PITR Validation:** Restored a separate test instance (`student-portal-pitr-test`) to the latest restorable time, pointed Lambda's `DB_HOST` to it temporarily, and verified that `GET /students` returned the recovered records.
 
-| RDS Automated Backups | PITR Restore Test (`student-portal-pitr-test`) |
-| :---: | :---: |
-| ![RDS Automated Backups](images/Screenshot%202027-01-01%20133053.png) | ![PITR Restore Test](images/Screenshot%202027-01-01%20133611.png) |
+**RDS Automated Backups**
+
+![RDS Automated Backups](images/Screenshot%202027-01-01%20133053.png)
+
+**PITR Restore Test (`student-portal-pitr-test`)**
+
+![PITR Restore Test](images/Screenshot%202027-01-01%20133611.png)
