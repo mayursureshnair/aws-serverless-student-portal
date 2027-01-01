@@ -1,45 +1,66 @@
 # AWS Serverless Student Management Portal
 
-A serverless Student Management Portal built on **AWS** using **S3**, **CloudFront (OAC)**, **API Gateway**, **AWS Lambda (Python)**, **Amazon RDS (MySQL)**, **AWS Secrets Manager**, **Amazon VPC (PrivateLink)**, and **AWS IAM**, with automated 7-day RDS backups and Point-in-Time Recovery (PITR).
+A cloud-hosted Student Management Portal built on **AWS** using **Amazon S3**, **Amazon CloudFront**, **Amazon API Gateway**, **AWS Lambda**, **Amazon RDS for MySQL**, **AWS Secrets Manager**, **Amazon VPC (PrivateLink)**, and **AWS IAM**.
 
 ![Live Portal Homepage](images/Screenshot%202027-01-01%20124740.png)
 
 ---
 
-## Architecture
+## Architecture Overview
 
 ```text
 Browser ──► CloudFront (OAC) ──► Private S3 Bucket (Frontend)
    │
    └──► API Gateway (REST + CORS) ──► Lambda (Private VPC) ──┬──► Private RDS MySQL (3306)
-                                                             └──► Secrets Manager (via PrivateLink VPCE)
+                                                             └──► Secrets Manager (PrivateLink VPCE)
 ```
 
-| Service | Role |
-| :--- | :--- |
-| **Amazon S3 & CloudFront** | Hosts static frontend (`src/`) privately via Origin Access Control (OAC) |
-| **Amazon API Gateway** | REST API (`/students`, `/students/{id}`) with Lambda proxy & CORS |
-| **AWS Lambda** | Python 3.15 + `boto3` + `pymysql` backend running in private subnets |
-| **Amazon RDS (MySQL)** | Private `student_portal` DB (`db.t4g.micro`) with 7-day automated backups & PITR |
-| **AWS Secrets Manager** | Stores & auto-rotates DB credentials, accessed via PrivateLink VPC endpoint |
-| **Amazon VPC & IAM** | Isolated private subnets, least-privilege security groups, and execution roles |
+---
+
+## 1. Application Features
+
+Users can register new students (name, email, course), view the live student directory, fetch a student by ID, and delete records with confirmation modals and toast feedback.
+
+| Student Registration | Student Directory |
+| :---: | :---: |
+| ![Student Registration](images/Screenshot%202027-01-01%20125801.png) | ![Student Directory](images/Screenshot%202027-01-01%20125913.png) |
 
 ---
 
-## API Endpoints
+## 2. Frontend Hosting (Amazon S3 & CloudFront)
 
-| Method | Endpoint | Description |
+- **Amazon S3 (`student-portal-frontend-mayur2026`):** Stores the static HTML, CSS, JavaScript, and SVG assets with **Block Public Access** enabled.
+- **Amazon CloudFront (`student-portal-cdn`):** Serves the frontend globally over HTTPS using **Origin Access Control (OAC)** so the S3 bucket stays completely private.
+
+| S3 Origin Bucket | CloudFront Distribution |
+| :---: | :---: |
+| ![S3 Origin Bucket](images/Screenshot%202027-01-01%20125345.png) | ![CloudFront Distribution](images/Screenshot%202027-01-01%20125540.png) |
+
+---
+
+## 3. Serverless Backend (API Gateway & AWS Lambda)
+
+- **Amazon API Gateway (`student-portal-api`):** Exposes REST endpoints (`/students` and `/students/{id}`) with CORS (`GET`, `POST`, `DELETE`, `OPTIONS`) and Lambda proxy integration.
+- **AWS Lambda (`student-portal-api`):** Runs Python 3.15 with `boto3` and `pymysql` inside two private VPC subnets, validating requests, querying MySQL, and returning structured JSON responses.
+
+| Method | Endpoint | Operation |
 | :--- | :--- | :--- |
-| `GET` | `/students` | List all students |
+| `GET` | `/students` | Retrieve all students |
 | `POST` | `/students` | Register a student (`name`, `email`, `course`) |
-| `GET` | `/students/{id}` | Get a student by ID |
-| `DELETE` | `/students/{id}` | Delete a student by ID |
+| `GET` | `/students/{id}` | Retrieve a single student by ID |
+| `DELETE` | `/students/{id}` | Delete a student record by ID |
+
+| Lambda Function Overview | API Gateway Triggers |
+| :---: | :---: |
+| ![Lambda Function Overview](images/Screenshot%202027-01-01%20125202.png) | ![API Gateway Triggers](images/Screenshot%202027-01-01%20125256.png) |
 
 ---
 
-## Setup Reference
+## 4. Private Database (Amazon RDS MySQL)
 
-**Database Table (`students`):**
+- **Amazon RDS (`student-portal-mysql`):** Managed MySQL 8.4.13 (`db.t4g.micro`, encrypted, Single-AZ) deployed inside `student-portal-vpc` with public access disabled.
+- **Network Isolation:** The RDS security group (`student-portal-rds-sg`) allows TCP port `3306` inbound **only** from the Lambda security group (`student-portal-lambda-sg`).
+
 ```sql
 CREATE TABLE IF NOT EXISTS students (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -50,35 +71,27 @@ CREATE TABLE IF NOT EXISTS students (
 );
 ```
 
-**Lambda Environment Variables:** `DB_HOST`, `DB_PORT` (`3306`), `DB_NAME` (`student_portal`), `DB_SECRET_ARN`
+![RDS MySQL Instance](images/Screenshot%202027-01-01%20124943.png)
 
 ---
 
-## Screenshots
+## 5. Security, Secrets Manager & PrivateLink
 
-### Application Demo
-| Student Registration | Student Directory |
-| :---: | :---: |
-| ![Student Registration](images/Screenshot%202027-01-01%20125801.png) | ![Student Directory](images/Screenshot%202027-01-01%20125913.png) |
+- **AWS Secrets Manager:** Stores RDS credentials centrally with **daily automatic rotation** enabled—no passwords are hardcoded in Lambda or environment variables (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_SECRET_ARN`).
+- **AWS PrivateLink (Interface VPC Endpoint):** Since Lambda runs in private subnets without a NAT Gateway, an interface VPC endpoint (`com.amazonaws.us-east-1.secretsmanager`) with Private DNS enabled lets Lambda fetch secrets over private AWS networking.
+- **AWS IAM:** Lambda's execution role is scoped with `secretsmanager:GetSecretValue` restricted to the specific RDS secret ARN, alongside VPC and CloudWatch Logs permissions.
 
-### Frontend Hosting & Serverless API
-| S3 Origin Bucket | CloudFront Distribution |
+| Secrets Manager Secret | Automatic Rotation Configuration |
 | :---: | :---: |
-| ![S3 Origin Bucket](images/Screenshot%202027-01-01%20125345.png) | ![CloudFront Distribution](images/Screenshot%202027-01-01%20125540.png) |
+| ![Secrets Manager Secret](images/Screenshot%202027-01-01%20125010.png) | ![Secrets Manager Rotation](images/Screenshot%202027-01-01%20125035.png) |
 
-| Lambda Function Overview | API Gateway Triggers |
-| :---: | :---: |
-| ![Lambda Function Overview](images/Screenshot%202027-01-01%20125202.png) | ![API Gateway Triggers](images/Screenshot%202027-01-01%20125256.png) |
+---
 
-### Database, Secrets Manager & Disaster Recovery
-| RDS MySQL Instance | Secrets Manager Secret |
-| :---: | :---: |
-| ![RDS MySQL Instance](images/Screenshot%202027-01-01%20124943.png) | ![Secrets Manager Secret](images/Screenshot%202027-01-01%20125010.png) |
+## 6. Automated Backups & Point-in-Time Recovery (PITR)
 
-| Secrets Manager Rotation | RDS Automated Backups |
-| :---: | :---: |
-| ![Secrets Manager Rotation](images/Screenshot%202027-01-01%20125035.png) | ![RDS Automated Backups](images/Screenshot%202027-01-01%20133053.png) |
+- **Automated Backups:** Enabled on `student-portal-mysql` with a **7-day retention period**.
+- **PITR Validation:** Restored a separate test instance (`student-portal-pitr-test`) to the latest restorable time, pointed Lambda's `DB_HOST` to it temporarily, and verified that `GET /students` returned the recovered records.
 
-| Point-in-Time Recovery (PITR) Restore | |
+| RDS Automated Backups | PITR Restore Test (`student-portal-pitr-test`) |
 | :---: | :---: |
-| ![PITR Restore Test](images/Screenshot%202027-01-01%20133611.png) | |
+| ![RDS Automated Backups](images/Screenshot%202027-01-01%20133053.png) | ![PITR Restore Test](images/Screenshot%202027-01-01%20133611.png) |
