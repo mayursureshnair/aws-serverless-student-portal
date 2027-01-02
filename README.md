@@ -2,7 +2,9 @@
 
 A cloud-hosted Student Management Portal built on **AWS** using **Amazon S3**, **Amazon CloudFront**, **Amazon API Gateway**, **AWS Lambda**, **Amazon RDS for MySQL**, **AWS Secrets Manager**, **Amazon VPC (PrivateLink)**, and **AWS IAM**.
 
-![Live Portal Homepage](images/Screenshot%202027-01-01%20124740.png)
+<img width="1020" height="539" alt="Screenshot 2027-01-01 230724" src="https://github.com/user-attachments/assets/45bede6b-8fdf-4983-baef-5f87cdb7a6bc" />
+
+---
 
 <img width="1020" height="534" alt="Screenshot 2027-01-02 121530" src="https://github.com/user-attachments/assets/a71971e5-edc0-4cff-9941-332348d00e7c" />
 
