@@ -4,6 +4,9 @@ A cloud-hosted Student Management Portal built on **AWS** using **Amazon S3**, *
 
 ![Live Portal Homepage](images/Screenshot%202027-01-01%20124740.png)
 
+<img width="1020" height="534" alt="Screenshot 2027-01-02 121530" src="https://github.com/user-attachments/assets/a71971e5-edc0-4cff-9941-332348d00e7c" />
+
+
 ---
 
 ## Architecture Overview
